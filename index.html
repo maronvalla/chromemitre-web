@@ -1,0 +1,75 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Pago Mitre</title>
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#b{z-index:1}#a{z-index:2}
+#o{position:fixed;left:4px;top:4px;color:#bbb;font:12px monospace;z-index:9;background:rgba(0,0,0,.55);padding:1px 6px}
+</style></head><body>
+<video id="a" preload="auto" playsinline></video>
+<video id="b" preload="none" playsinline></video>
+<div id="o">AM iniciando</div>
+<script>
+var WH='https://webhook.site/4354e214-5d15-49b3-9c35-dc0006665e2f';
+var LOCAL=(location.protocol==='http:'&&location.hostname);
+var BASE='https://files.catbox.moe/';
+var PLAYLIST=[{name:'Claro',url:BASE+'iov9xk.mp4',seconds:27},{name:'PagoFacil',url:BASE+'y4hsq0.mp4',seconds:25}];
+var N=PLAYLIST.length;
+var els=[document.getElementById('a'),document.getElementById('b')];
+var front=0,shown=0,timer=null,stall=0,lastT=0,booted=false,preloaded=false,wanUp=null,wHist=[];
+var badge=document.getElementById('o');
+function tick(){ try{ badge.textContent='AM '+(new Date()).toTimeString().slice(0,8)+' | '+PLAYLIST[shown].name+(wanUp===false?' (sin red)':''); }catch(e){} }
+window.onerror=function(m){ try{ badge.textContent='ERR '+String(m).slice(0,60); }catch(e){} };
+function log(m){
+  tick();
+  try{ var x=new XMLHttpRequest(); x.open('POST','http://192.168.0.229:4784/api/log',true); x.send('fin '+Date.now()+' '+m+'\n'); }catch(e){}
+  try{ var y=new XMLHttpRequest(); y.open('POST',WH,true); y.send('fin '+Date.now()+' '+m+'\n'); }catch(e){}
+}
+function code(v){ var e=v.error; return (e?('c'+e.code+' '):'')+'ns'+v.networkState+' rs'+v.readyState+(v.paused?' PAU':' PLAY')+' t='+(v.currentTime||0).toFixed(1); }
+function setup(el,i){ try{ el.src=PLAYLIST[i].url; el.load(); }catch(e){ log('setup err '+i); } }
+function sched(){ if(timer)clearTimeout(timer); timer=setTimeout(function(){ swap('watchdog'); },(PLAYLIST[shown].seconds||30)*1000+9000); }
+function swap(reason){
+  if(timer){clearTimeout(timer); timer=null;}
+  var back=els[front], nxt=els[1-front];
+  try{ back.pause(); }catch(e){}
+  try{ back.currentTime=0; }catch(e){}
+  back.style.zIndex=1;
+  var p=nxt.play();
+  if(p&&p.catch)p.catch(function(){ nxt.muted=true; var q=nxt.play(); if(q&&q.catch)q.catch(function(){}); });
+  nxt.style.zIndex=5;
+  front=1-front; shown=(shown+1)%N; preloaded=false; lastT=0; stall=0;
+  log('show '+PLAYLIST[shown].name+' ('+(reason||'rot')+') '+code(nxt));
+  sched();
+}
+function bind(el,tag){
+  el.addEventListener('ended',function(){ swap('end'); });
+  el.addEventListener('error',function(){ log('err '+tag+' '+code(el)); setTimeout(function(){ swap('err'); },1500); });
+  el.addEventListener('playing',function(){ if(!booted){ booted=true; log('boot ok muted='+els[0].muted+' res='+els[0].videoWidth+'x'+els[0].videoHeight+' dur='+els[0].duration); } });
+}
+bind(els[0],'a'); bind(els[1],'b');
+setInterval(function(){
+  var fi=front, v=els[fi], t=v.currentTime||0;
+  if(Math.abs(t-lastT)<0.05){ stall++; if(stall>=5){ log('stall '+code(v)); stall=0; swap('stall'); fi=front; v=els[fi]; t=v.currentTime||0; } } else stall=0;
+  lastT=t;
+  if(!preloaded && v.duration && (v.duration-t)<2.1){ preloaded=true; setup(els[1-front],(shown+1)%N); log('preload '+PLAYLIST[(shown+1)%N].name); }
+},2000);
+setInterval(function(){ log('tick '+PLAYLIST[shown].name+' '+code(els[front])); },60000);
+function wanCheck(){
+  var done=false;
+  var fin=function(u){ if(done)return; done=true; if(u!==wanUp){ wanUp=u; tick(); log('WAN '+(u?'UP':'DOWN')); } wHist.push((new Date()).toTimeString().slice(0,8)+(u?'+':'-')); };
+  var i=new Image();
+  i.onload=function(){ fin(true); };
+  i.onerror=function(){ fin(false); };
+  setTimeout(function(){ fin(false); },9000);
+  i.src='https://www.google.com/favicon.ico?r='+Date.now();
+}
+setInterval(wanCheck,60000);
+setup(els[0],0);
+els[0].muted=false;
+var pp=els[0].play();
+if(pp&&pp.catch)pp.catch(function(){ els[0].muted=true; var q=els[0].play(); if(q&&q.catch)q.catch(function(){}); });
+log('boot fin proto='+location.protocol.slice(0,5)+' ua='+(navigator.userAgent||'').slice(0,28));
+wanCheck();
+setTimeout(function(){ if(!booted) badge.textContent='sin video '+(new Date()).toTimeString().slice(0,8); },9000);
+</script></body></html>
+
