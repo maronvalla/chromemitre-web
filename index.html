@@ -49,7 +49,7 @@ function bind(el,tag){
 bind(els[0],'a'); bind(els[1],'b');
 setInterval(function(){
   var fi=front, v=els[fi], t=v.currentTime||0;
-  if(Math.abs(t-lastT)<0.05){ stall++; if(stall>=5){ log('stall '+code(v)); stall=0; swap('stall'); fi=front; v=els[fi]; t=v.currentTime||0; } } else stall=0;
+  if(Math.abs(t-lastT)<0.05){ stall++; if(stall>=2){ log('stall '+code(v)); stall=0; swap('stall'); fi=front; v=els[fi]; t=v.currentTime||0; } } else stall=0;
   lastT=t;
   if(!preloaded && v.duration && (v.duration-t)<2.1){ preloaded=true; setup(els[1-front],(shown+1)%N); log('preload '+PLAYLIST[(shown+1)%N].name); }
 },2000);
@@ -72,4 +72,5 @@ log('boot fin proto='+location.protocol.slice(0,5)+' ua='+(navigator.userAgent||
 wanCheck();
 setTimeout(function(){ if(!booted) badge.textContent='sin video '+(new Date()).toTimeString().slice(0,8); },9000);
 </script></body></html>
+
 
