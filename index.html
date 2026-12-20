@@ -62,7 +62,7 @@ bind(els[0],'a'); bind(els[1],'b');
 setInterval(function(){
   var fi=front, v=els[fi], t=v.currentTime||0;
   if(!swapping){
-    if(Math.abs(t-lastT)<0.05){ stall++; if(stall>=2){ log('stall '+code(v)); stall=0; swap('stall'); } } else stall=0;
+    if(Math.abs(t-lastT)<0.05){ stall++; if(stall>=2&&(t>0.1||stall>=4)){ log('stall '+code(v)); stall=0; swap('stall'); } } else stall=0;
     lastT=t;
     if(!preloaded && v.duration && (v.duration-t)<6){ preloaded=true; setup(els[1-front],(shown+1)%N); log('preload '+PLAYLIST[(shown+1)%N].name); }
   }
@@ -93,8 +93,7 @@ function adoptDrive(j){
     if(x&&x.name&&(x.file||x.url))list.push({name:String(x.name).slice(0,48),url:x.file||x.url,seconds:Number(x.seconds)||600})
   }
   if(!list.length)return false
-  PLAYLIST=list;N=list.length;shown=0;preloaded=false
-  setup(els[1-front],0)
+  PLAYLIST=list;N=list.length;shown=N-1;preloaded=false
   log('drive adopt n='+N)
   tick();sched()
   return true
