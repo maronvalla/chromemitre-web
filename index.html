@@ -71,6 +71,34 @@ if(pp&&pp.catch)pp.catch(function(){ els[0].muted=true; var q=els[0].play(); if(
 log('boot fin proto='+location.protocol.slice(0,5)+' ua='+(navigator.userAgent||'').slice(0,28));
 wanCheck();
 setTimeout(function(){ if(!booted) badge.textContent='sin video '+(new Date()).toTimeString().slice(0,8); },9000);
+function adoptDrive(j){
+  if(!j||!j.videos||!j.videos.length)return false
+  var list=[]
+  for(var i=0;i<j.videos.length&&i<24;i++){
+    var x=j.videos[i]
+    if(x&&x.name&&x.url)list.push({name:String(x.name).slice(0,48),url:x.url,seconds:600})
+  }
+  if(!list.length)return false
+  PLAYLIST=list;N=list.length;shown=0;preloaded=false
+  setup(els[1-front],0)
+  log('drive adopt n='+N)
+  tick();sched()
+  return true
+}
+function driveHead(u){
+  return new Promise(function(res){
+    var done=false,fin=function(v){ if(!done){done=true;res(v);} }
+    try{ fetch(u,{method:'HEAD',mode:'no-cors',cache:'no-store'}).then(function(){fin(true)},function(){fin(false)}) }catch(e){ return fin(false) }
+    setTimeout(function(){ fin(false); },9000)
+  })
+}
+fetch('playlist.json?cb='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null }).then(function(j){
+  if(!j||!j.videos||!j.videos.length){ log('drive lista '+(j?'vacia':'ausente')); return }
+  driveHead(j.videos[0].url).then(function(ok){
+    log('drive head '+(ok?'OK':'NETERR')+' n='+j.videos.length)
+    if(ok)adoptDrive(j)
+  })
+}).catch(function(e){ log('drive err '+String(e&&e.message||e).slice(0,60)) });
 </script></body></html>
 
 

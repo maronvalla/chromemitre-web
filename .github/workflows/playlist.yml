@@ -1,0 +1,24 @@
+name: playlist
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: playlist
+  cancel-in-progress: true
+jobs:
+  drive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/playlist.mjs
+        env:
+          DRIVE_FOLDER: '1Zl8fFGkiwjMqXtPv0EJms63h4_tUvFkX'
+      - name: commit
+        run: |
+          git config user.name 'playlist-bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add playlist.json
+          git diff --cached --quiet || (git commit -m 'playlist desde Drive' && git push)
