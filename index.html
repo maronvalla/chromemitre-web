@@ -76,7 +76,7 @@ function adoptDrive(j){
   var list=[]
   for(var i=0;i<j.videos.length&&i<24;i++){
     var x=j.videos[i]
-    if(x&&x.name&&x.url)list.push({name:String(x.name).slice(0,48),url:x.url,seconds:600})
+    if(x&&x.name&&(x.file||x.url))list.push({name:String(x.name).slice(0,48),url:x.file||x.url,seconds:Number(x.seconds)||600})
   }
   if(!list.length)return false
   PLAYLIST=list;N=list.length;shown=0;preloaded=false
@@ -94,7 +94,7 @@ function driveHead(u){
 }
 fetch('playlist.json?cb='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null }).then(function(j){
   if(!j||!j.videos||!j.videos.length){ log('drive lista '+(j?'vacia':'ausente')); return }
-  driveHead(j.videos[0].url).then(function(ok){
+  driveHead(j.videos[0].file||j.videos[0].url).then(function(ok){
     log('drive head '+(ok?'OK':'NETERR')+' n='+j.videos.length)
     if(ok)adoptDrive(j)
   })
