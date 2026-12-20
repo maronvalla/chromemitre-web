@@ -26,20 +26,32 @@ function log(m){
   try{ var y=new XMLHttpRequest(); y.open('POST',WH,true); y.send('fin '+Date.now()+' '+m+'\n'); }catch(e){}
 }
 function code(v){ var e=v.error; return (e?('c'+e.code+' '):'')+'ns'+v.networkState+' rs'+v.readyState+(v.paused?' PAU':' PLAY')+' t='+(v.currentTime||0).toFixed(1); }
-function setup(el,i){ try{ el.src=PLAYLIST[i].url; el.load(); }catch(e){ log('setup err '+i); } }
+function setup(el,i){ el._mitre=i; try{ el.src=PLAYLIST[i].url; el.load(); }catch(e){ log('setup err '+i); } }
 function sched(){ if(timer)clearTimeout(timer); timer=setTimeout(function(){ swap('watchdog'); },(PLAYLIST[shown].seconds||30)*1000+9000); }
-function swap(reason){
+var swapping=false
+function doSwap(reason){
   if(timer){clearTimeout(timer); timer=null;}
   var back=els[front], nxt=els[1-front];
+  nxt.style.zIndex=5;
   try{ back.pause(); }catch(e){}
   try{ back.currentTime=0; }catch(e){}
   back.style.zIndex=1;
   var p=nxt.play();
   if(p&&p.catch)p.catch(function(){ nxt.muted=true; var q=nxt.play(); if(q&&q.catch)q.catch(function(){}); });
-  nxt.style.zIndex=5;
-  front=1-front; shown=(shown+1)%N; preloaded=false; lastT=0; stall=0;
+  front=1-front; shown=(shown+1)%N; preloaded=false; lastT=0; stall=0; swapping=false;
   log('show '+PLAYLIST[shown].name+' ('+(reason||'rot')+') '+code(nxt));
   sched();
+}
+function swap(reason){
+  if(swapping)return
+  var nxt=els[1-front], want=(shown+1)%N, done=false, guard=null
+  if(nxt._mitre!==want)setup(nxt,want)
+  swapping=true
+  if(nxt.readyState>=2)return doSwap(reason)
+  var fin=function(){ if(done)return; done=true; clearTimeout(guard); nxt.removeEventListener('canplay',fin); doSwap(reason) }
+  guard=setTimeout(function(){ log('swap tmo rs'+nxt.readyState); fin() },reason==='err'?4000:12000)
+  nxt.addEventListener('canplay',fin)
+  log('swap wait ('+(reason||'rot')+') rs'+nxt.readyState)
 }
 function bind(el,tag){
   el.addEventListener('ended',function(){ swap('end'); });
@@ -49,9 +61,11 @@ function bind(el,tag){
 bind(els[0],'a'); bind(els[1],'b');
 setInterval(function(){
   var fi=front, v=els[fi], t=v.currentTime||0;
-  if(Math.abs(t-lastT)<0.05){ stall++; if(stall>=2){ log('stall '+code(v)); stall=0; swap('stall'); fi=front; v=els[fi]; t=v.currentTime||0; } } else stall=0;
-  lastT=t;
-  if(!preloaded && v.duration && (v.duration-t)<2.1){ preloaded=true; setup(els[1-front],(shown+1)%N); log('preload '+PLAYLIST[(shown+1)%N].name); }
+  if(!swapping){
+    if(Math.abs(t-lastT)<0.05){ stall++; if(stall>=2){ log('stall '+code(v)); stall=0; swap('stall'); } } else stall=0;
+    lastT=t;
+    if(!preloaded && v.duration && (v.duration-t)<6){ preloaded=true; setup(els[1-front],(shown+1)%N); log('preload '+PLAYLIST[(shown+1)%N].name); }
+  }
 },2000);
 setInterval(function(){ log('tick '+PLAYLIST[shown].name+' '+code(els[front])); },60000);
 function wanCheck(){
