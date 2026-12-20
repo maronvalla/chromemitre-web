@@ -36,6 +36,7 @@ function doSwap(reason){
   try{ back.pause(); }catch(e){}
   try{ back.currentTime=0; }catch(e){}
   back.style.zIndex=1;
+  try{ nxt.currentTime=0; }catch(e){}
   var p=nxt.play();
   if(p&&p.catch)p.catch(function(){ nxt.muted=true; var q=nxt.play(); if(q&&q.catch)q.catch(function(){}); });
   front=1-front; shown=(shown+1)%N; preloaded=false; lastT=0; stall=0; swapping=false;
