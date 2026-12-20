@@ -52,7 +52,7 @@ function doSwap(reason){
 function swap(reason){
   if(swapping)return
   var nxt=els[1-front], want=(shown+1)%N, done=false, guard=null
-  if(nxt._mitre!==want)setup(nxt,want)
+  setup(nxt,want)
   swapping=true
   if(nxt.readyState>=2)return doSwap(reason)
   var fin=function(){ if(done)return; done=true; clearTimeout(guard); nxt.removeEventListener('canplay',fin); doSwap(reason) }
